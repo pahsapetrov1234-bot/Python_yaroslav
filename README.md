@@ -1,136 +1,129 @@
-# Python_yaroslav
-Python_yaros
-pip install customtkinter requests
-import customtkinter as ctk
-import requests
+import tkinter as tk
+from tkinter import ttk, messagebox
+import random
 import json
 import os
-from datetime import datetime
- 
-# Настройки окна
-ctk.set_appearance_mode("dark")
-ctk.set_default_color_theme("blue")
- 
-class CurrencyConverter(ctk.CTk):
-    def __init__(self):
-        super().__init__()
-        self.title("Currency Converter")
-        self.geometry("500x600")
-        
-        # Данные
-        self.api_key = "ВАШ_КЛЮЧ_ЗДЕСЬ" # Замените на свой ключ
-        self.history_file = "history.json"
-        self.currencies = ["USD", "EUR", "RUB", "GBP", "JPY", "CNY"]
-        
-        self.create_widgets()
-        self.load_history()
- 
-    def create_widgets(self):
-        # Заголовок
-        self.label = ctk.CTkLabel(self, text="Конвертер валют", font=("Arial", 24, "bold"))
-        self.label.pack(pady=20)
- 
-        # Выбор валют
-        self.frame_curr = ctk.CTkFrame(self)
-        self.frame_curr.pack(pady=10)
- 
-        self.from_curr = ctk.CTkComboBox(self.frame_curr, values=self.currencies)
-        self.from_curr.set("USD")
-        self.from_curr.grid(row=0, column=0, padx=10)
- 
-        self.to_curr = ctk.CTkComboBox(self.frame_curr, values=self.currencies)
-        self.to_curr.set("RUB")
-        self.to_curr.grid(row=0, column=1, padx=10)
- 
-        # Ввод суммы
-        self.amount_entry = ctk.CTkEntry(self, placeholder_text="Введите сумму")
-        self.amount_entry.pack(pady=15)
- 
-        # Кнопка
-        self.convert_btn = ctk.CTkButton(self, text="Конвертировать", command=self.convert)
-        self.convert_btn.pack(pady=10)
- 
-        # Результат
-        self.result_label = ctk.CTkLabel(self, text="", font=("Arial", 18))
-        self.result_label.pack(pady=10)
- 
-        # История
-        self.history_text = ctk.CTkTextbox(self, width=400, height=200)
-        self.history_text.pack(pady=20)
-        self.history_text.configure(state="disabled")
- 
-    def convert(self):
-        amount = self.amount_entry.get()
-        
-        # Валидация
-        try:
-            amount = float(amount)
-            if amount <= 0: raise ValueError
-        except ValueError:
-            self.result_label.configure(text="Ошибка: введите полож. число", text_color="red")
-            return
- 
-        from_c = self.from_curr.get()
-        to_c = self.to_curr.get()
- 
-        # Запрос к API
-        url = f"https://exchangerate-api.com{self.api_key}/pair/{from_c}/{to_c}/{amount}"
-        
-        try:
-            response = requests.get(url).json()
-            if response['result'] == 'success':
-                res = response['conversion_result']
-                self.result_label.configure(text=f"{amount} {from_c} = {res:.2f} {to_c}", text_color="white")
-                self.save_history(f"{datetime.now().strftime('%H:%M:%S')} - {amount} {from_c} -> {res:.2f} {to_c}")
-            else:
-                self.result_label.configure(text="Ошибка API", text_color="red")
-        except Exception:
-            self.result_label.configure(text="Нет связи с сервером", text_color="red")
- 
-    def save_history(self, record):
+
+# --- Данные ---
+AUTHOR_NAME = "Ярослав"
+AUTHOR_SURNAME = "Лутов"
+
+tasks = {
+    "учёба": ["Прочитать статью", "Посмотреть лекцию", "Решить задачу"],
+    "спорт": ["Сделать зарядку", "Пробежать 1 км", "Подтянуться 5 раз"],
+    "работа": ["Написать отчёт", "Провести встречу", "Оптимизировать код"]
+}
+
+HISTORY_FILE = "history.json"
+history = []
+
+# --- Функции ---
+def load_history():
+    """Загружает историю с обработкой ошибок."""
+    global history
+    try:
+        if os.path.exists(HISTORY_FILE):
+            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+                history = json.load(f)
+                update_history_display()
+        else:
+            history = []
+    except (json.JSONDecodeError, OSError) as e:
+        messagebox.showerror("Ошибка чтения", f"Не удалось загрузить историю: {e}")
         history = []
-        if os.path.exists(self.history_file):
-            with open(self.history_file, 'r', encoding='utf-8') as f:
-                history = json.load(f)
-        
-        history.append(record)
-        with open(self.history_file, 'w', encoding='utf-8') as f:
-            json.dump(history, f, ensure_ascii=False, indent=4)
-        
-        self.update_history_display(record)
- 
-    def load_history(self):
-        if os.path.exists(self.history_file):
-            with open(self.history_file, 'r', encoding='utf-8') as f:
-                history = json.load(f)
-                for item in history:
-                    self.update_history_display(item)
- 
-    def update_history_display(self, record):
-        self.history_text.configure(state="normal")
-        self.history_text.insert("0.0", record + "\n")
-        self.history_text.configure(state="disabled")
- 
-if __name__ == "__main__":
-    app = CurrencyConverter()
-    app.mainloop()
-    # Currency Converter App
- 
-**Автор:** Лутов Ярослав
- 
-## Описание
-Приложение для конвертации валют в реальном времени с сохранением истории запросов.
- 
-## Как получить API-ключ
-1. Перейдите на сайт [exchangerate-api.com](https://exchangerate-api.com).
-2. Введите свой email и нажмите "Get Free Key".
-3. Подтвердите почту и скопируйте ваш персональный API Key.
-4. Вставьте ключ в переменную `self.api_key` в коде программы.
- 
-## Запуск
-```bash
-python main.py
-```
- 
---
-Татьяна Адлеровна Симонова
+
+def save_history():
+    """Сохраняет историю с обработкой ошибок."""
+    try:
+        with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+            json.dump(history, f, ensure_ascii=False, indent=2)
+    except OSError as e:
+        messagebox.showerror("Ошибка записи", f"Не удалось сохранить историю: {e}")
+
+def update_history_display():
+    history_box.delete(0, tk.END)
+    for task in history:
+        history_box.insert(tk.END, task)
+
+def generate_random_task():
+    all_tasks = [t for sublist in tasks.values() for t in sublist]
+    if not all_tasks:
+        messagebox.showwarning("Пустой список", "Нет доступных задач для генерации.")
+        return
+    task = random.choice(all_tasks)
+    history.append(task)
+    update_history_display()
+    save_history()
+
+def generate_filtered_task():
+    category = category_var.get()
+    filtered = tasks.get(category)
+    if not filtered:
+        messagebox.showwarning("Пустая категория", f"Отсутствуют задачи в категории: {category}")
+        return
+    task = random.choice(filtered)
+    history.append(task)
+    update_history_display()
+    save_history()
+
+def add_custom_task():
+    new_task = entry_task.get().strip()
+    selected_category = category_var.get()
+    
+    # Расширенная валидация
+    if not new_task:
+        messagebox.showerror("Ошибка ввода", "Поле задачи не может быть пустым.")
+        return
+    
+    tasks[selected_category].append(new_task)
+    entry_task.delete(0, tk.END)
+    messagebox.showinfo("Успех", f"Задача добавлена в категорию '{selected_category}'.")
+
+
+# --- GUI ---
+root = tk.Tk()
+root.title(f"Random Task Generator (Автор: {AUTHOR_SURNAME} {AUTHOR_NAME})")
+root.geometry("500x550")
+root.resizable(False, False)
+
+# Генерация случайной задачи
+btn_random = tk.Button(
+    root,
+    text="🎲 Сгенерировать случайную задачу",
+    command=generate_random_task,
+    font=("Arial", 12),
+)
+btn_random.pack(pady=10)
+
+# Фильтр по категории
+category_var = tk.StringVar(value="работа")
+ttk.Label(root, text="Выберите категорию:", font=("Arial", 10)).pack(pady=(10,0))
+category_dropdown = ttk.Combobox(
+    root,
+    textvariable=category_var,
+    values=list(tasks.keys()),
+    state="readonly",
+)
+category_dropdown.pack(pady=5)
+btn_filtered = tk.Button(
+    root,
+    text="🎯 Сгенерировать по категории",
+    command=generate_filtered_task,
+)
+btn_filtered.pack(pady=10)
+
+# Добавление новой задачи
+frame_add = tk.Frame(root)
+frame_add.pack(pady=10, padx=20, fill=tk.X)
+ttk.Label(frame_add, text="Новая задача:", font=("Arial", 10)).pack(side=tk.LEFT)
+entry_task = ttk.Entry(frame_add, width=30)
+entry_task.pack(side=tk.LEFT, padx=5, expand=True, fill=tk.X)
+ttk.Button(frame_add, text="➕ Добавить", command=add_custom_task).pack(side=tk.LEFT)
+
+# История задач
+ttk.Label(root, text="История:", font=("Arial", 10, "bold")).pack(pady=(20,5))
+history_box = tk.Listbox(root, width=55, height=12)
+history_box.pack(pady=5)
+
+load_history()
+root.mainloop()
